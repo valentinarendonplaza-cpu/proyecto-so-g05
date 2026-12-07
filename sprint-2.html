@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sprint 2 · Servicios del Grupo 05: usuarios, permisos, firewall, llaves SSH, scripts, procesos y Docker Engine.">
+<title>Sprint 2 · Servicios · Grupo 05</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; max-width: 920px; margin: 0 auto; padding: 16px; line-height: 1.55; }
+  h1 { color: #c00; margin-bottom: 4px; }
+  h2 { border-bottom: 2px solid #c00; padding-bottom: 4px; margin-top: 44px; }
+  h3 { margin-top: 26px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95em; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  pre { background: #f4f4f4; padding: 10px; overflow-x: auto; border-radius: 4px; }
+  figure { margin: 14px 0; }
+  figcaption { font-size: 0.9em; color: #555; }
+  img { max-width: 100%; height: auto; border: 1px solid #ccc; }
+  nav a { margin-right: 14px; }
+  .sub { color: #555; margin-top: 0; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio en GitHub</a>
+  <a href="sprint-1.html">Sprint 1</a>
+  <a href="sprint-2.html">Sprint 2</a>
+</nav>
+
+<h1>Sprint 2 · Servicios</h1>
+<p class="sub">Proyecto Final de Sistemas Operativos · Grupo 05 · Universidad del Valle</p>
+<p><strong>Integrantes:</strong> Valentina Rendón Plaza, Carlos Alberto Loaiza Mosquera y Matías Sánchez Erazo.</p>
+
+<h2 id="equipo">Quién hizo qué en este sprint</h2>
+<table>
+  <tr><th>Integrante</th><th>Parte que hizo</th></tr>
+  <tr><td>Carlos Alberto Loaiza Mosquera</td><td>Puntos 1 al 4: usuarios, grupo <code>proyecto</code>, permisos, <code>sudo</code>, firewall, llave SSH y actualización del sistema.</td></tr>
+  <tr><td>Valentina Rendón Plaza</td><td>Puntos 5 al 7: script gráfico con lanzador <code>.desktop</code>, script de consola con validaciones y gestión de procesos.</td></tr>
+  <tr><td>Matías Sánchez Erazo</td><td>Punto 8 (Docker Engine en Fedora Server) y página <code>sprint-2.html</code>.</td></tr>
+</table>
+
+<h2 id="punto-1">Punto 1 · Usuarios y grupo proyecto</h2>
+<h3>Qué hicimos</h3>
+<p>En <code>g05-consola</code> (Fedora Server) creamos el grupo <code>proyecto</code>, los usuarios <code>valentina</code> y <code>matias</code>, y añadimos al grupo al usuario existente <code>carlos</code>. Creamos la carpeta compartida <code>/srv/proyecto</code> con permisos <code>2770</code> y un usuario <code>invitado</code>, que no pertenece al grupo, para probar el acceso negado.</p>
+<h3>Comandos usados</h3>
+<pre>sudo groupadd proyecto
+sudo useradd -m -G proyecto valentina
+sudo useradd -m -G proyecto matias
+sudo usermod -aG proyecto carlos
+echo "valentina:CONTRASEÑA" | sudo chpasswd
+echo "matias:CONTRASEÑA" | sudo chpasswd
+
+sudo mkdir -p /srv/proyecto
+sudo chown carlos:proyecto /srv/proyecto
+sudo chmod 2770 /srv/proyecto
+sudo touch /srv/proyecto/prueba.txt
+sudo chown carlos:proyecto /srv/proyecto/prueba.txt
+sudo chmod 660 /srv/proyecto/prueba.txt
+sudo useradd -M invitado
+
+id carlos &amp;&amp; id valentina &amp;&amp; id matias
+getent group proyecto
+ls -ld /srv/proyecto
+su - valentina -c "touch /srv/proyecto/ok_valentina.txt &amp;&amp; ls -l /srv/proyecto"
+sudo -u invitado ls /srv/proyecto</pre>
+<h3>Captura</h3>
+<figure>
+  <img src="img/sprint-2/e1-usuarios-grupo.png" alt="Usuarios, grupo proyecto y pruebas de acceso permitido y negado" loading="lazy">
+  <figcaption>g05-consola: usuarios, grupo <code>proyecto</code>, acceso permitido a <code>valentina</code> y acceso negado a <code>invitado</code>.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>Los tres integrantes pertenecen al grupo <code>proyecto</code>. En <code>2770</code>, el dueño y el grupo pueden leer, escribir y entrar a la carpeta, y los demás usuarios no tienen acceso. El <code>2</code> inicial activa el bit <em>setgid</em>: los archivos nuevos heredan el grupo <code>proyecto</code>. Por eso <code>valentina</code> puede crear un archivo, mientras que <code>invitado</code> recibe <code>Permission denied</code>.</p>
+
+<h2 id="punto-2">Punto 2 · Privilegios sudo y permisos (chmod y chown)</h2>
+<h3>Qué hicimos</h3>
+<p>En Fedora el grupo de administradores es <code>wheel</code>. Comparamos el uso de <code>sudo</code> entre <code>carlos</code>, que es administrador, y <code>valentina</code>, que no lo es. También cambiamos el dueño y los permisos de un archivo.</p>
+<h3>Comandos usados</h3>
+<pre>sudo whoami
+ls -l /srv/proyecto/prueba.txt
+sudo chown valentina:proyecto /srv/proyecto/prueba.txt
+sudo chmod 640 /srv/proyecto/prueba.txt
+ls -l /srv/proyecto/prueba.txt
+
+su - valentina -c "sudo whoami"</pre>
+<h3>Captura</h3>
+<figure>
+  <img src="img/sprint-2/e2-sudo-permisos.png" alt="sudo permitido, sudo negado, chown y chmod en g05-consola" loading="lazy">
+  <figcaption>g05-consola: <code>sudo</code> permitido a <code>carlos</code>, negado a <code>valentina</code>, y cambio de dueño y permisos.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p><code>carlos</code> obtiene <code>root</code> como respuesta a <code>sudo whoami</code>, y <code>valentina</code> es rechazada porque no está autorizada en <code>sudoers</code>. Con <code>chown</code> el archivo pasa a ser de <code>valentina</code>, y con <code>chmod 640</code> ella puede leer y escribir, el grupo solo puede leer y los demás no tienen permisos.</p>
+
+<h2 id="punto-3">Punto 3 · Firewall (firewalld)</h2>
+<h3>Qué hicimos</h3>
+<p>Fedora Server usa <code>firewalld</code>. Levantamos un servidor web temporal en el puerto 8080, comprobamos desde <code>g05-grafica</code> que estaba bloqueado, abrimos el puerto y repetimos la prueba.</p>
+<h3>Comandos usados</h3>
+<pre># En g05-consola
+sudo systemctl enable --now firewalld
+sudo firewall-cmd --list-all
+python3 -m http.server 8080 &amp;
+
+# En g05-grafica (puerto cerrado)
+curl -v --connect-timeout 5 http://192.168.56.102:8080
+
+# En g05-consola (abrir el puerto)
+sudo firewall-cmd --add-port=8080/tcp --permanent
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-all
+
+# En g05-grafica (puerto abierto)
+curl -I http://192.168.56.102:8080
+
+# En g05-consola (apagar el servidor temporal)
+pkill -f "http.server 8080"</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="img/sprint-2/e3-firewall-cerrado.png" alt="curl falla desde g05-grafica con el puerto 8080 bloqueado" loading="lazy">
+  <figcaption>g05-grafica: la conexión al puerto 8080 falla antes de abrirlo.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/e3-firewall-estado.png" alt="Estado de firewalld con el puerto 8080/tcp abierto" loading="lazy">
+  <figcaption>g05-consola: <code>firewalld</code> muestra el puerto <code>8080/tcp</code> abierto.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/e3-firewall-curl-ok.png" alt="Respuesta HTTP 200 OK desde g05-grafica" loading="lazy">
+  <figcaption>g05-grafica: respuesta <code>HTTP/1.0 200 OK</code> con el puerto abierto.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>El servidor estaba activo en ambas pruebas; lo único que cambió fue la regla del firewall. <code>--permanent</code> guarda la regla para futuros reinicios y <code>--reload</code> la aplica en la configuración activa.</p>
+
+<h2 id="punto-4">Punto 4 · Llave SSH y actualización del sistema</h2>
+<h3>Qué hicimos</h3>
+<p>Generamos un par de llaves Ed25519 en <code>g05-grafica</code>, copiamos la llave pública a <code>g05-consola</code> y actualizamos los paquetes del servidor.</p>
+<h3>Comandos usados</h3>
+<pre># En g05-grafica
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+ssh-copy-id carlos@192.168.56.102
+ssh carlos@192.168.56.102 "date &amp;&amp; hostname &amp;&amp; whoami"
+
+# En g05-consola
+sudo dnf upgrade -y
+sudo dnf check-update
+rpm -qa --last | head -n 6</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="img/sprint-2/e4-llave-ssh.png" alt="Conexión SSH sin contraseña con llave Ed25519" loading="lazy">
+  <figcaption>g05-grafica: acceso a <code>g05-consola</code> con llave pública, sin pedir contraseña.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/e4-actualizacion.png" alt="Verificación de la actualización con dnf" loading="lazy">
+  <figcaption>g05-consola: verificación de actualizaciones y últimos paquetes instalados.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>La llave privada permanece en <code>g05-grafica</code> y la pública queda autorizada en el servidor. La creamos sin frase de paso (<code>-N ""</code>) para esta práctica; en un entorno real conviene protegerla con una. Después de actualizar, <code>dnf check-update</code> permite comprobar si quedan paquetes pendientes.</p>
+
+<h2 id="punto-5">Punto 5 · Script gráfico con lanzador (.desktop)</h2>
+<h3>Qué hicimos</h3>
+<p>Creamos en <code>g05-grafica</code> el script <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/respaldo_proyecto.sh"><code>respaldo_proyecto.sh</code></a>, que copia los archivos de <code>Documentos</code> a una carpeta con fecha y hora. Tiene una función, un condicional <code>if</code>, un ciclo <code>for</code> y comentarios. Se ejecuta desde un lanzador del menú de aplicaciones.</p>
+<h3>Comandos usados</h3>
+<pre>chmod +x /home/valentina/respaldo_proyecto.sh
+mkdir -p /home/valentina/.local/share/applications
+nano /home/valentina/.local/share/applications/respaldo-g05.desktop</pre>
+<p>Contenido del lanzador:</p>
+<pre>[Desktop Entry]
+Type=Application
+Name=Respaldo Grupo 05
+Comment=Copia de seguridad automatica del Grupo 05
+Exec=/home/valentina/respaldo_proyecto.sh
+Icon=utilities-terminal
+Terminal=true</pre>
+<h3>Captura</h3>
+<figure>
+  <img src="img/sprint-2/e5-script-grafico.png" alt="Script ejecutado desde el menú de aplicaciones de Zorin OS" loading="lazy">
+  <figcaption>g05-grafica: ejecución desde el ícono <strong>Respaldo Grupo 05</strong>.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p><code>Terminal=true</code> hace que el lanzador abra una terminal para ver la salida. El script muestra cada archivo respaldado, el total y la ubicación de la copia. El <code>read</code> final evita que la ventana se cierre antes de leer el resultado.</p>
+
+<h2 id="punto-6">Punto 6 · Script de consola con validaciones</h2>
+<h3>Qué hicimos</h3>
+<p>Creamos en <code>g05-consola</code> el script <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/backup_proyecto.sh"><code>backup_proyecto.sh</code></a>, que comprime <code>/srv/proyecto</code> en la carpeta de destino recibida como argumento.</p>
+<h3>Comandos usados</h3>
+<pre>chmod +x /home/carlos/backup_proyecto.sh
+./backup_proyecto.sh
+echo "Codigo salida fallo: $?"
+./backup_proyecto.sh /home/carlos/backups
+echo "Codigo salida exito: $?"
+ls -lh /home/carlos/backups</pre>
+<h3>Captura</h3>
+<figure>
+  <img src="img/sprint-2/e6-script-consola.png" alt="Ejecución fallida y exitosa de backup_proyecto.sh con sus códigos de salida" loading="lazy">
+  <figcaption>g05-consola: error sin argumentos y respaldo generado correctamente.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<table>
+  <tr><th>Código de salida</th><th>Significado</th></tr>
+  <tr><td>0</td><td>Respaldo generado correctamente.</td></tr>
+  <tr><td>1</td><td>No se recibió exactamente un argumento.</td></tr>
+  <tr><td>2</td><td>No existe <code>/srv/proyecto</code>.</td></tr>
+  <tr><td>3</td><td>No se pudo crear la carpeta de destino.</td></tr>
+  <tr><td>4</td><td>Falló la compresión.</td></tr>
+</table>
+
+<h2 id="punto-7">Punto 7 · Gestión de procesos y estados (R, S, T, Z)</h2>
+<h3>Qué hicimos</h3>
+<p>Creamos procesos en distintos estados y usamos <code>ps</code>, <code>pgrep</code>, <code>pstree</code>, <code>top</code>, <code>/proc</code>, <code>nice</code>, <code>renice</code>, <code>kill</code> y <code>pkill</code>.</p>
+<h3>Comandos usados</h3>
+<p>Archivo <code>zombi.py</code>:</p>
+<pre>import os
+import time
+
+padre = os.getpid()
+hijo = os.fork()
+
+if hijo == 0:
+    os._exit(0)  # el hijo termina enseguida
+
+print(f"Padre: {padre} | Hijo (zombi): {hijo}")
+time.sleep(60)  # el padre no llama a wait(): el hijo queda zombi</pre>
+<pre>sleep 500 &amp;
+kill -STOP $!
+nice -n 10 sha256sum /dev/zero &amp;
+PID_R=$!
+renice -n 15 -p $PID_R
+python3 /home/carlos/zombi.py &amp;
+
+ps -eo pid,ppid,ni,stat,comm | grep -E "STAT|python3|sleep|sha256sum"
+pgrep -a -u carlos
+pstree -p carlos
+head -n 5 /proc/$PID_R/status
+kill -9 $PID_R
+pkill -9 sleep
+top -b -n 1 | head -n 14</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="img/sprint-2/e7-procesos-estados.png" alt="Procesos en estados R, S, T y Z" loading="lazy">
+  <figcaption>g05-consola: estados <code>R</code>, <code>S</code>, <code>T</code> y <code>Z</code> al mismo tiempo.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/e7-herramientas-proc.png" alt="Uso de pgrep, pstree, /proc, top, kill y pkill" loading="lazy">
+  <figcaption>g05-consola: inspección y finalización de procesos.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<table>
+  <tr><th>Estado</th><th>Significado</th><th>Ejemplo</th></tr>
+  <tr><td>R</td><td>En ejecución o listo para ejecutarse.</td><td><code>sha256sum /dev/zero</code></td></tr>
+  <tr><td>S</td><td>Dormido, esperando un evento o un tiempo.</td><td>Padre de <code>zombi.py</code></td></tr>
+  <tr><td>T</td><td>Detenido por una señal.</td><td><code>sleep 500</code> tras <code>kill -STOP</code></td></tr>
+  <tr><td>Z</td><td>Zombi: terminó, pero su padre no ha recogido su estado.</td><td>Hijo de <code>zombi.py</code></td></tr>
+</table>
+<p>Un valor <em>nice</em> mayor significa menor prioridad: iniciamos el proceso con 10 y con <code>renice</code> lo subimos a 15. El zombi no se elimina con <code>kill</code> porque ya terminó; desaparece cuando el padre lo recoge o cuando el padre finaliza.</p>
+
+<h2 id="punto-8">Punto 8 · Docker Engine</h2>
+<h3>Qué hicimos</h3>
+<p>Siguiendo la <a href="https://docs.docker.com/engine/install/fedora/">documentación oficial de Docker para Fedora</a>, añadimos su repositorio, instalamos Docker Engine, activamos el servicio y agregamos a <code>carlos</code> al grupo <code>docker</code>.</p>
+<p><strong>Nota de seguridad:</strong> pertenecer al grupo <code>docker</code> equivale en la práctica a tener privilegios de <code>root</code>, por lo que solo deben estar en él usuarios de confianza.</p>
+<h3>Comandos usados</h3>
+<pre>sudo dnf -y install dnf-plugins-core
+sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker carlos
+
+# Tras cerrar sesión y volver a entrar
+id
+docker version
+docker run --rm hello-world
+docker info | grep -E "Server Version|Docker Root Dir|Storage Driver"
+sudo df -h /var/lib/docker</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="img/sprint-2/e8-docker-helloworld.png" alt="docker version y hello-world sin sudo" loading="lazy">
+  <figcaption>g05-consola: versión de Docker y ejecución de <code>hello-world</code> sin <code>sudo</code>.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/e8-docker-rootdir.png" alt="Docker Root Dir y espacio disponible" loading="lazy">
+  <figcaption>g05-consola: directorio raíz de Docker y espacio del sistema de archivos que lo contiene.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>La salida de <code>hello-world</code> confirma que el cliente se comunica con el servicio y que puede descargar y ejecutar contenedores. <code>Docker Root Dir</code> indica dónde guarda Docker sus datos. En instalaciones nuevas de Docker Engine 29 o posterior, las imágenes se almacenan por defecto en <code>/var/lib/containerd</code>.</p>
+
+<h2 id="codigo">Código del sprint</h2>
+<p>Código del Sprint 2: <strong>CODIGO_SPRINT_2</strong></p>
+<h3>Comandos usados</h3>
+<pre># En g05-grafica y en g05-consola
+echo "CODIGO_SPRINT_2" &gt; ~/codigo_sprint2.txt &amp;&amp; cat ~/codigo_sprint2.txt &amp;&amp; date</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="img/sprint-2/codigo-grafica.png" alt="codigo_sprint2.txt en g05-grafica" loading="lazy">
+  <figcaption>g05-grafica: archivo <code>codigo_sprint2.txt</code> con el código y la fecha.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/codigo-consola.png" alt="codigo_sprint2.txt en g05-consola" loading="lazy">
+  <figcaption>g05-consola: archivo <code>codigo_sprint2.txt</code> con el código y la fecha.</figcaption>
+</figure>
+
+<h2 id="video">Video del Sprint 2</h2>
+<p>Video de máximo 4 minutos, grabado en pantalla continua y sin cortes.</p>
+<p><a href="PEGAR_AQUI_LINK_YOUTUBE">Ver el video del Sprint 2 en YouTube</a></p>
+
+<h2 id="ia">Uso de inteligencia artificial</h2>
+<p>Usamos Claude (Anthropic) y Gemini (Google) como apoyo para adaptar los comandos a Fedora Server, proponer el código de los scripts, redactar las explicaciones y estructurar esta página. La ejecución en las máquinas virtuales, las pruebas, las capturas y el video fueron realizados por los integrantes del grupo.</p>
+
+<hr>
+<p><a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio del proyecto en GitHub</a></p>
+
+</body>
+</html>
