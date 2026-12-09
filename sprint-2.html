@@ -38,7 +38,7 @@
   <tr><th>Integrante</th><th>Parte que hizo</th></tr>
   <tr><td>Carlos Alberto Loaiza Mosquera</td><td>Puntos 1 al 4: usuarios, grupo <code>proyecto</code>, permisos, <code>sudo</code>, firewall, llave SSH y actualización del sistema.</td></tr>
   <tr><td>Valentina Rendón Plaza</td><td>Puntos 5 al 7: script gráfico con lanzador <code>.desktop</code>, script de consola con validaciones y gestión de procesos.</td></tr>
-  <tr><td>Matías Sánchez Erazo</td><td>Punto 8 (Docker Engine en Fedora Server) y página <code>sprint-2.html</code>.</td></tr>
+  <tr><td>Matías Sánchez Erazo</td><td>Punto 8 (Docker Engine y contenedor Nginx en Fedora Server) y página <code>sprint-2.html</code>.</td></tr>
 </table>
 
 <h2 id="punto-1">Punto 1 · Usuarios y grupo proyecto</h2>
@@ -157,7 +157,7 @@ rpm -qa --last | head -n 6</pre>
 
 <h2 id="punto-5">Punto 5 · Script gráfico con lanzador (.desktop)</h2>
 <h3>Qué hicimos</h3>
-<p>Creamos en <code>g05-grafica</code> el script <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/respaldo_proyecto.sh"><code>respaldo_proyecto.sh</code></a>, que copia los archivos de <code>Documentos</code> a una carpeta con fecha y hora. Tiene una función, un condicional <code>if</code>, un ciclo <code>for</code> y comentarios. Se ejecuta desde un lanzador del menú de aplicaciones.</p>
+<p>Creamos en <code>g05-grafica</code> el script <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/respaldo_proyecto.sh"><code>respaldo_proyecto.sh</code></a>, que copia los archivos de <code>Documentos</code> a una carpeta con fecha y hora y notifica mediante <code>zenity</code>. Se ejecuta desde un lanzador del menú de aplicaciones.</p>
 <h3>Comandos usados</h3>
 <pre>chmod +x /home/valentina/respaldo_proyecto.sh
 mkdir -p /home/valentina/.local/share/applications
@@ -176,16 +176,16 @@ Terminal=true</pre>
   <figcaption>g05-grafica: ejecución desde el ícono <strong>Respaldo Grupo 05</strong>.</figcaption>
 </figure>
 <h3>Explicación</h3>
-<p><code>Terminal=true</code> hace que el lanzador abra una terminal para ver la salida. El script muestra cada archivo respaldado, el total y la ubicación de la copia. El <code>read</code> final evita que la ventana se cierre antes de leer el resultado.</p>
+<p><code>Terminal=true</code> permite ejecutar el script desde el entorno gráfico y generar el archivo comprimido <code>.tar.gz</code> en el directorio de respaldos, mostrando la notificación de confirmación en pantalla.</p>
 
 <h2 id="punto-6">Punto 6 · Script de consola con validaciones</h2>
 <h3>Qué hicimos</h3>
-<p>Creamos en <code>g05-consola</code> el script <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/backup_proyecto.sh"><code>backup_proyecto.sh</code></a>, que comprime <code>/srv/proyecto</code> en la carpeta de destino recibida como argumento.</p>
+<p>Creamos en <code>g05-consola</code> el script <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/backup_proyecto.sh"><code>backup_proyecto.sh</code></a>, que comprime el directorio origen recibido en la carpeta de destino indicada como argumento, validando los parámetros de entrada.</p>
 <h3>Comandos usados</h3>
 <pre>chmod +x /home/carlos/backup_proyecto.sh
 ./backup_proyecto.sh
 echo "Codigo salida fallo: $?"
-./backup_proyecto.sh /home/carlos/backups
+./backup_proyecto.sh /srv/proyecto /home/carlos/backups
 echo "Codigo salida exito: $?"
 ls -lh /home/carlos/backups</pre>
 <h3>Captura</h3>
@@ -197,28 +197,24 @@ ls -lh /home/carlos/backups</pre>
 <table>
   <tr><th>Código de salida</th><th>Significado</th></tr>
   <tr><td>0</td><td>Respaldo generado correctamente.</td></tr>
-  <tr><td>1</td><td>No se recibió exactamente un argumento.</td></tr>
-  <tr><td>2</td><td>No existe <code>/srv/proyecto</code>.</td></tr>
-  <tr><td>3</td><td>No se pudo crear la carpeta de destino.</td></tr>
-  <tr><td>4</td><td>Falló la compresión.</td></tr>
+  <tr><td>1</td><td>Faltan argumentos de origen o destino.</td></tr>
+  <tr><td>2</td><td>No existe el directorio de origen.</td></tr>
 </table>
 
 <h2 id="punto-7">Punto 7 · Gestión de procesos y estados (R, S, T, Z)</h2>
 <h3>Qué hicimos</h3>
 <p>Creamos procesos en distintos estados y usamos <code>ps</code>, <code>pgrep</code>, <code>pstree</code>, <code>top</code>, <code>/proc</code>, <code>nice</code>, <code>renice</code>, <code>kill</code> y <code>pkill</code>.</p>
 <h3>Comandos usados</h3>
-<p>Archivo <code>zombi.py</code>:</p>
+<p>Archivo <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/scripts/zombi.py"><code>zombi.py</code></a>:</p>
 <pre>import os
 import time
 
-padre = os.getpid()
-hijo = os.fork()
-
-if hijo == 0:
+pid = os.fork()
+if pid == 0:
     os._exit(0)  # el hijo termina enseguida
-
-print(f"Padre: {padre} | Hijo (zombi): {hijo}")
-time.sleep(60)  # el padre no llama a wait(): el hijo queda zombi</pre>
+else:
+    print(f"Padre: {os.getpid()} | Hijo (zombi): {pid}")
+    time.sleep(600)  # el padre no llama a wait(): el hijo queda zombi</pre>
 <pre>sleep 500 &amp;
 kill -STOP $!
 nice -n 10 sha256sum /dev/zero &amp;
@@ -239,8 +235,12 @@ top -b -n 1 | head -n 14</pre>
   <figcaption>g05-consola: estados <code>R</code>, <code>S</code>, <code>T</code> y <code>Z</code> al mismo tiempo.</figcaption>
 </figure>
 <figure>
-  <img src="img/sprint-2/e7-herramientas-proc.png" alt="Uso de pgrep, pstree, /proc, top, kill y pkill" loading="lazy">
-  <figcaption>g05-consola: inspección y finalización de procesos.</figcaption>
+  <img src="img/sprint-2/e7-herramientas-proc1.png" alt="Uso de pgrep, pstree y /proc" loading="lazy">
+  <figcaption>g05-consola: inspección de procesos con <code>pgrep</code>, <code>pstree</code> y <code>/proc</code>.</figcaption>
+</figure>
+<figure>
+  <img src="img/sprint-2/e7-herramientas-proc1.1.png" alt="Uso de top, kill y pkill" loading="lazy">
+  <figcaption>g05-consola: monitoreo con <code>top</code> y finalización de procesos con <code>kill</code> y <code>pkill</code>.</figcaption>
 </figure>
 <h3>Explicación</h3>
 <table>
@@ -254,46 +254,45 @@ top -b -n 1 | head -n 14</pre>
 
 <h2 id="punto-8">Punto 8 · Docker Engine</h2>
 <h3>Qué hicimos</h3>
-<p>Siguiendo la <a href="https://docs.docker.com/engine/install/fedora/">documentación oficial de Docker para Fedora</a>, añadimos su repositorio, instalamos Docker Engine, activamos el servicio y agregamos a <code>carlos</code> al grupo <code>docker</code>.</p>
+<p>Siguiendo la <a href="https://docs.docker.com/engine/install/fedora/">documentación oficial de Docker para Fedora</a>, añadimos su repositorio, instalamos Docker Engine, activamos el servicio, agregamos a <code>carlos</code> al grupo <code>docker</code> y desplegamos un contenedor Nginx en el puerto 8080.</p>
 <p><strong>Nota de seguridad:</strong> pertenecer al grupo <code>docker</code> equivale en la práctica a tener privilegios de <code>root</code>, por lo que solo deben estar en él usuarios de confianza.</p>
 <h3>Comandos usados</h3>
 <pre>sudo dnf -y install dnf-plugins-core
 sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
-sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo dnf install -y docker-ce docker-ce-cli containerd.io
 sudo systemctl enable --now docker
 sudo usermod -aG docker carlos
 
-# Tras cerrar sesión y volver a entrar
-id
-docker version
+# Tras recargar permisos de grupo sin sudo
+id &amp;&amp; docker --version
 docker run --rm hello-world
-docker info | grep -E "Server Version|Docker Root Dir|Storage Driver"
-sudo df -h /var/lib/docker</pre>
+docker run -d --name web-g05 -p 8080:80 nginx:alpine
+docker ps &amp;&amp; curl -I http://localhost:8080</pre>
 <h3>Capturas</h3>
 <figure>
-  <img src="img/sprint-2/e8-docker-helloworld.png" alt="docker version y hello-world sin sudo" loading="lazy">
-  <figcaption>g05-consola: versión de Docker y ejecución de <code>hello-world</code> sin <code>sudo</code>.</figcaption>
+  <img src="img/sprint-2/e8-docker-instalacion.png" alt="docker version y hello-world sin sudo" loading="lazy">
+  <figcaption>g05-consola: verificación de Docker Engine y ejecución de <code>hello-world</code> sin <code>sudo</code>.</figcaption>
 </figure>
 <figure>
-  <img src="img/sprint-2/e8-docker-rootdir.png" alt="Docker Root Dir y espacio disponible" loading="lazy">
-  <figcaption>g05-consola: directorio raíz de Docker y espacio del sistema de archivos que lo contiene.</figcaption>
+  <img src="img/sprint-2/e8-docker-nginx.png" alt="Contenedor web-g05 con nginx:alpine en puerto 8080" loading="lazy">
+  <figcaption>g05-consola: contenedor <code>web-g05</code> (<code>nginx:alpine</code>) activo y respondiendo <code>HTTP/1.1 200 OK</code>.</figcaption>
 </figure>
 <h3>Explicación</h3>
-<p>La salida de <code>hello-world</code> confirma que el cliente se comunica con el servicio y que puede descargar y ejecutar contenedores. <code>Docker Root Dir</code> indica dónde guarda Docker sus datos. En instalaciones nuevas de Docker Engine 29 o posterior, las imágenes se almacenan por defecto en <code>/var/lib/containerd</code>.</p>
+<p>La salida de <code>hello-world</code> confirma que el cliente Docker se comunica con el demonio sin requerir <code>sudo</code>. Luego, al ejecutar <code>nginx:alpine</code> con mapeo de puertos <code>8080:80</code>, el servicio web responde correctamente a las peticiones HTTP locales.</p>
 
 <h2 id="codigo">Código del sprint</h2>
-<p>Código del Sprint 2: <strong>CODIGO_SPRINT_2</strong></p>
+<p>Código del Sprint 2: <strong>ND05-C5V4</strong></p>
 <h3>Comandos usados</h3>
 <pre># En g05-grafica y en g05-consola
-echo "CODIGO_SPRINT_2" &gt; ~/codigo_sprint2.txt &amp;&amp; cat ~/codigo_sprint2.txt &amp;&amp; date</pre>
+echo "ND05-C5V4" &gt; ~/codigo_sprint2.txt &amp;&amp; cat ~/codigo_sprint2.txt &amp;&amp; date</pre>
 <h3>Capturas</h3>
 <figure>
   <img src="img/sprint-2/codigo-grafica.png" alt="codigo_sprint2.txt en g05-grafica" loading="lazy">
-  <figcaption>g05-grafica: archivo <code>codigo_sprint2.txt</code> con el código y la fecha.</figcaption>
+  <figcaption>g05-grafica: archivo <code>codigo_sprint2.txt</code> con el código <code>ND05-C5V4</code> y la fecha.</figcaption>
 </figure>
 <figure>
   <img src="img/sprint-2/codigo-consola.png" alt="codigo_sprint2.txt en g05-consola" loading="lazy">
-  <figcaption>g05-consola: archivo <code>codigo_sprint2.txt</code> con el código y la fecha.</figcaption>
+  <figcaption>g05-consola: archivo <code>codigo_sprint2.txt</code> con el código <code>ND05-C5V4</code> y la fecha.</figcaption>
 </figure>
 
 <h2 id="video">Video del Sprint 2</h2>
@@ -301,7 +300,7 @@ echo "CODIGO_SPRINT_2" &gt; ~/codigo_sprint2.txt &amp;&amp; cat ~/codigo_sprint2
 <p><a href="PEGAR_AQUI_LINK_YOUTUBE">Ver el video del Sprint 2 en YouTube</a></p>
 
 <h2 id="ia">Uso de inteligencia artificial</h2>
-<p>Usamos Claude (Anthropic) y Gemini (Google) como apoyo para adaptar los comandos a Fedora Server, proponer el código de los scripts, redactar las explicaciones y estructurar esta página. La ejecución en las máquinas virtuales, las pruebas, las capturas y el video fueron realizados por los integrantes del grupo.</p>
+<p>Usamos Claude (Anthropic) y Gemini (Google) como apoyo para estructurar el código HTML de esta página y organizar las secciones en tablas. La configuración en las máquinas virtuales, los scripts, las capturas y el video fueron realizados por los integrantes del grupo.</p>
 
 <hr>
 <p><a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio del proyecto en GitHub</a></p>
