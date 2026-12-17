@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Proyecto Final de Sistemas Operativos · Grupo 05 · Universidad del Valle: Linux, servicios, Bash, Docker y Kubernetes.">
+<title>Proyecto Sistemas Operativos · Grupo 05</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; max-width: 920px; margin: 0 auto; padding: 16px; line-height: 1.55; color: #222; }
+  h1 { color: #c00; margin-bottom: 4px; }
+  h2 { border-bottom: 2px solid #c00; padding-bottom: 4px; margin-top: 44px; }
+  h3 { margin-top: 26px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95em; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  nav a { margin-right: 14px; }
+  .sub { color: #555; margin-top: 0; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio en GitHub</a>
+  <a href="index.html">Inicio</a>
+  <a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-1.html">Sprint 1</a>
+  <a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-2.html">Sprint 2</a>
+  <a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-3.html">Sprint 3</a>
+</nav>
+
+<h1>Proyecto Final · Sistemas Operativos</h1>
+<p class="sub">Grupo 05 · Universidad del Valle · Sede Santander de Quilichao · Código de cierre: ND05-TXUJ</p>
+
+<p><strong>Objetivo del proyecto:</strong> Implementar, administrar y asegurar una infraestructura híbrida compuesta por dos máquinas virtuales GNU/Linux (entorno gráfico de escritorio y servidor en consola), automatizando tareas mediante scripts en Bash y evolucionando hacia el empaquetamiento de servicios con Docker y su orquestación en Kubernetes.</p>
+
+<h2>Navegación por Sprints</h2>
+<table>
+  <tr><th>Entrega</th><th>Enlace</th><th>Contenido desarrollado</th></tr>
+  <tr><td><strong>Sprint 1 · Montaje</strong></td><td><a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-1.html">Ver Sprint 1</a></td><td>Instalación de Zorin OS 18.1 y Fedora Server, particionado manual, red NAT + Host-Only, SSH e instantáneas limpias.</td></tr>
+  <tr><td><strong>Sprint 2 · Servicios</strong></td><td><a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-2.html">Ver Sprint 2</a></td><td>Usuarios, grupo <code>proyecto</code>, permisos <code>setgid</code>, <code>sudo</code>, <code>firewalld</code>, llave SSH Ed25519, scripts Bash, procesos y Docker Engine.</td></tr>
+  <tr><td><strong>Sprint 3 · Cierre</strong></td><td><a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-3.html">Ver Sprint 3</a></td><td><code>Dockerfile</code> sobre Ubuntu 24.04, ciclo de vida de contenedores, imagen en Docker Hub y clúster Kubernetes con Minikube.</td></tr>
+</table>
+
+<h2>Integrantes del Grupo 05 y qué hizo cada uno</h2>
+<table>
+  <tr><th>Integrante</th><th>Usuario GitHub</th><th>Aporte principal en el proyecto</th></tr>
+  <tr><td>Valentina Rendón Plaza</td><td><code>valentinarendonplaza-cpu</code></td><td>Montaje de <code>g05-grafica</code> (Zorin OS), scripts gráfico y de consola en Bash, gestión de procesos y despliegue completo de Kubernetes con Minikube (<code>k8s/deployment-g05.yaml</code>, validación con <code>kubectl exec</code> y escalado).</td></tr>
+  <tr><td>Carlos Alberto Loaiza Mosquera</td><td><code>Clm3010</code></td><td>Montaje de <code>g05-consola</code> (Fedora Server), administración de usuarios, permisos, <code>firewalld</code>, llave SSH, construcción del <code>Dockerfile</code> en Ubuntu 24.04 y publicación de la imagen en Docker Hub (<code>clm3010/so-g05-ubuntu</code>).</td></tr>
+  <tr><td>Matías Sánchez Erazo</td><td><code>RiversOfLivingWater</code></td><td>Instalación de Docker Engine, desarrollo y mantenimiento del sitio web completo en GitHub Pages (<code>index.html</code> y páginas de los tres sprints), análisis comparativo y edición de los videos de sustentación.</td></tr>
+</table>
+
+<h2>Distribuciones implementadas y ficha técnica</h2>
+<table>
+  <tr><th>Máquina virtual</th><th>Distribución</th><th>Familia / Base</th><th>vCPU</th><th>RAM</th><th>Disco</th><th>IP NAT</th><th>IP Solo-anfitrión</th></tr>
+  <tr><td><code>g05-grafica</code></td><td>Zorin OS 18.1</td><td>Debian / Ubuntu LTS</td><td>2</td><td>4096 MB</td><td>25 GB</td><td>10.0.2.15</td><td>192.168.56.101</td></tr>
+  <tr><td><code>g05-consola</code></td><td>Fedora Server</td><td>Red Hat / RHEL</td><td>2</td><td>3072 MB</td><td>25 GB</td><td>10.0.2.15</td><td>192.168.56.102</td></tr>
+</table>
+
+<h2>Cuadro comparativo: Zorin OS 18.1 vs. Fedora Server</h2>
+<table>
+  <tr><th>Aspecto comparado</th><th>Zorin OS 18.1 (VM Gráfica)</th><th>Fedora Server (VM Consola)</th></tr>
+  <tr><td><strong>1. Instalador del sistema</strong></td><td>Ubiquity: asistente gráfico guiado pensado para estaciones de trabajo y usuarios finales.</td><td>Anaconda: instalador modular orientado a servidores con control granular de almacenamiento, red y perfiles.</td></tr>
+  <tr><td><strong>2. Esquema de particionado</strong></td><td>Particiones primarias estándar formateadas en <code>ext4</code> (<code>/</code>, <code>/home</code> y <code>swap</code>).</td><td>Particionado personalizado sobre sistema de archivos <code>xfs</code> con soporte nativo para volúmenes lógicos LVM.</td></tr>
+  <tr><td><strong>3. Gestor de paquetes</strong></td><td><code>apt</code> y <code>dpkg</code> operando sobre repositorios de paquetes <code>.deb</code>.</td><td><code>dnf</code> y <code>rpm</code> con resolución avanzada de dependencias y módulos de servidor.</td></tr>
+  <tr><td><strong>4. Firewall predeterminado</strong></td><td><code>ufw</code> (Uncomplicated Firewall) como capa simplificada sobre <code>netfilter</code>.</td><td><code>firewalld</code> administrado dinámicamente mediante zonas y reglas con <code>firewall-cmd</code>.</td></tr>
+  <tr><td><strong>5. Grupo de administradores</strong></td><td>Grupo <code>sudo</code> asignado por defecto al usuario creado durante la instalación.</td><td>Grupo <code>wheel</code> configurado para otorgar privilegios administrativos con <code>sudo</code>.</td></tr>
+  <tr><td><strong>6. Gestión de servicios y seguridad</strong></td><td><code>systemd</code> apoyado en perfiles de confinamiento AppArmor activos por defecto.</td><td><code>systemd</code> integrado con políticas SELinux en modo <em>Enforcing</em> y administración remota vía Cockpit.</td></tr>
+</table>
+
+<h2>Conclusiones individuales</h2>
+
+<h3>Valentina Rendón Plaza</h3>
+<p>El desarrollo de los tres sprints permitió comprender de manera práctica cómo los fundamentos de administración de sistemas operativos —particionado, permisos de archivos, gestión de procesos y automatización en Bash— sirven de base para tecnologías modernas como Kubernetes. Implementar el clúster local con Minikube, definir réplicas declarativas en YAML y observar la recreación automática de Pods demostró cómo se garantiza la disponibilidad de un servicio ante fallos. Asimismo, trabajar con control de versiones en Git y GitHub consolidó la trazabilidad y el trabajo colaborativo del equipo.</p>
+
+<h3>Carlos Alberto Loaiza Mosquera</h3>
+<p>Comparar en paralelo una distribución derivada de Ubuntu frente a Fedora Server evidenció diferencias clave en la administración diaria de servidores Linux, especialmente en el manejo de cortafuegos con <code>firewalld</code>, privilegios mediante el grupo <code>wheel</code> y gestión de paquetes con <code>dnf</code>. Con la construcción del <code>Dockerfile</code> sobre Ubuntu 24.04 y la publicación en Docker Hub, comprobamos cómo los contenedores empaquetan dependencias de forma reproducible y aíslan aplicaciones bajo usuarios sin privilegios como <code>alumno_g05</code>.</p>
+
+<h3>Matías Sánchez Erazo</h3>
+<p>Consolidar cada etapa del proyecto en un portal web documentado facilitó conectar la teoría de sistemas operativos con su aplicación real en entornos virtualizados y de contenedores. Desde la configuración de red Host-Only y llaves SSH hasta el despliegue de imágenes en Docker y Pods en Kubernetes, cada práctica aportó criterios técnicos para diagnosticar servicios y verificar su funcionamiento mediante comandos de consola. La integración final demuestra la evolución completa de una infraestructura Linux lista para producción.</p>
+
+<h2>Declaración de uso de inteligencia artificial</h2>
+<p>Usamos Claude (Anthropic) y Gemini (Google) como apoyo para estructurar el código HTML de esta página y organizar las secciones en tablas. La configuración en las máquinas virtuales, los scripts, las capturas y los videos fueron realizados directamente por los integrantes del grupo.<p></p>
+
+<hr>
+<p><a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio del proyecto en GitHub</a></p>
+
+</body>
+</html>
