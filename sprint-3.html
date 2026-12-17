@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sprint 3 · Contenedores y Orquestación del Grupo 05: Dockerfile, ciclo de vida Docker, Docker Hub y Kubernetes con Minikube.">
+<title>Sprint 3 · Contenedores y Orquestación · Grupo 05</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; max-width: 920px; margin: 0 auto; padding: 16px; line-height: 1.55; color: #222; }
+  h1 { color: #c00; margin-bottom: 4px; }
+  h2 { border-bottom: 2px solid #c00; padding-bottom: 4px; margin-top: 44px; }
+  h3 { margin-top: 26px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95em; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  pre { background: #f4f4f4; padding: 10px; overflow-x: auto; border-radius: 4px; }
+  figure { margin: 14px 0; }
+  figcaption { font-size: 0.9em; color: #555; }
+  img { max-width: 100%; height: auto; border: 1px solid #ccc; }
+  nav a { margin-right: 14px; }
+  .sub { color: #555; margin-top: 0; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio en GitHub</a>
+  <a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/index.html">Inicio</a>
+  <a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-1.html">Sprint 1</a>
+  <a href="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/sprint-2.html">Sprint 2</a>
+  <a href="sprint-3.html">Sprint 3</a>
+</nav>
+
+<h1>Sprint 3 · Contenedores y Orquestación</h1>
+<p class="sub">Proyecto Final de Sistemas Operativos · Grupo 05 · Universidad del Valle</p>
+<p><strong>Integrantes:</strong> Valentina Rendón Plaza, Carlos Alberto Loaiza Mosquera y Matías Sánchez Erazo.</p>
+
+<h2 id="equipo">Quién hizo qué en este sprint</h2>
+<table>
+  <tr><th>Integrante</th><th>Parte que hizo</th></tr>
+  <tr><td>Carlos Alberto Loaiza Mosquera</td><td>Puntos 1 al 3: ajuste de RAM a 3 GB en <code>g05-consola</code>, creación del <code>Dockerfile</code> (Ubuntu 24.04), ciclo de vida de contenedores Docker y publicación en Docker Hub (<code>clm3010/so-g05-ubuntu</code>).</td></tr>
+  <tr><td>Valentina Rendón Plaza</td><td>Punto 4: instalación y arranque de Minikube, manifiesto <code>k8s/deployment-g05.yaml</code> con 2 réplicas, validación interna con <code>kubectl exec</code>, escalado a 4 réplicas y recreación automática de Pods.</td></tr>
+  <tr><td>Matías Sánchez Erazo</td><td>Punto 5: integración de <code>sprint-3.html</code>, actualización de portada final <code>index.html</code> con cuadro comparativo y conclusiones, y edición del video de sustentación.</td></tr>
+</table>
+
+<h2 id="punto-1">Punto 1 · Dockerfile con imagen base Ubuntu</h2>
+<h3>Qué hicimos</h3>
+<p>En <code>g05-consola</code> (Fedora Server con 3072 MB de RAM) creamos el directorio <code>~/docker-g05</code> y redactamos el archivo <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/Dockerfile"><code>Dockerfile</code></a> partiendo de la imagen base <code>ubuntu:24.04</code> asignada al Grupo 05. Configuramos la instalación no interactiva de <code>git</code>, <code>curl</code>, <code>vim</code> y <code>gcc</code>, creamos el usuario sin privilegios de administrador <code>alumno_g05</code> y construimos la imagen local <code>img-g05:1.0</code>.</p>
+<h3>Comandos usados</h3>
+<pre>mkdir -p ~/docker-g05 &amp;&amp; cd ~/docker-g05 &amp;&amp; cat &lt;&lt; 'EOF' &gt; Dockerfile
+# Imagen base asignada al Grupo 05: Ubuntu 24.04 LTS
+FROM ubuntu:24.04
+
+# Evitar preguntas interactivas durante la instalacion de paquetes
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Actualizar indices e instalar git, curl, editor (vim) y compilador (gcc) con apt
+RUN apt-get update &amp;&amp; apt-get install -y git curl vim gcc &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+# Crear un usuario sin permisos de administrador llamado alumno_g05
+RUN useradd -m -s /bin/bash alumno_g05
+
+# Definir el usuario sin privilegios por defecto al iniciar el contenedor
+USER alumno_g05
+
+# Establecer el directorio de trabajo en el home del usuario
+WORKDIR /home/alumno_g05
+EOF
+
+date &amp;&amp; cat Dockerfile
+docker build -t img-g05:1.0 . &amp;&amp; docker images &amp;&amp; date</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e1-dockerfile.png" alt="Contenido comentado del Dockerfile basado en Ubuntu 24.04" loading="lazy">
+  <figcaption>g05-consola: archivo <code>Dockerfile</code> comentado con imagen base <code>ubuntu:24.04</code> y usuario <code>alumno_g05</code>.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e1-docker-build.png" alt="Construcción de imagen img-g05:1.0 y listado en docker images" loading="lazy">
+  <figcaption>g05-consola: construcción exitosa de la imagen local <code>img-g05:1.0</code> y verificación con <code>docker images</code>.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>Cada instrucción del <code>Dockerfile</code> genera una capa inmutable: <code>RUN apt-get</code> instala las herramientas requeridas limpiando la caché de paquetes para reducir el tamaño final, y <code>USER alumno_g05</code> garantiza que los procesos dentro del contenedor no se ejecuten como <code>root</code> por defecto.</p>
+
+<h2 id="punto-2">Punto 2 · Ciclo de vida del contenedor Docker</h2>
+<h3>Qué hicimos</h3>
+<p>A partir de <code>img-g05:1.0</code> ejecutamos un contenedor en segundo plano (<code>cont-g05</code>) y comprobamos las operaciones fundamentales de administración: listado de contenedores activos, ejecución interna de comandos, lectura de registros, inspección de metadatos, detención y eliminación.</p>
+<h3>Comandos usados</h3>
+<pre>docker run -dit --name cont-g05 img-g05:1.0 bash -c "echo 'Contenedor Grupo 05 iniciado' &amp;&amp; sleep infinity"
+docker ps
+docker exec cont-g05 bash -c "whoami &amp;&amp; git --version &amp;&amp; curl --version | head -n 1 &amp;&amp; gcc --version | head -n 1"
+docker logs cont-g05 &amp;&amp; date
+
+docker inspect --format='Nombre: {{.Name}} | Estado: {{.State.Status}} | Imagen: {{.Config.Image}} | Usuario: {{.Config.User}}' cont-g05
+docker stop cont-g05
+docker rm cont-g05
+docker ps -a &amp;&amp; date</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e2-contenedor-run-ps-exec-logs.png" alt="Ejecución de docker run, ps, exec y logs" loading="lazy">
+  <figcaption>g05-consola: contenedor <code>cont-g05</code> en ejecución (<code>Up</code>), validación interna con <code>alumno_g05</code> y salida de <code>docker logs</code>.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e2-contenedor-inspect-stop-rm.png" alt="Ejecución de docker inspect, stop y rm" loading="lazy">
+  <figcaption>g05-consola: inspección de metadatos con <code>docker inspect</code>, detención con <code>docker stop</code> y limpieza con <code>docker rm</code>.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<table>
+  <tr><th>Comando</th><th>Función</th></tr>
+  <tr><td><code>docker run -dit</code></td><td>Crea e inicia el contenedor en segundo plano con terminal interactiva asignada.</td></tr>
+  <tr><td><code>docker ps</code></td><td>Lista los contenedores en ejecución, su ID, imagen base y tiempo activo.</td></tr>
+  <tr><td><code>docker exec</code></td><td>Ejecuta comandos dentro de un contenedor activo sin detener su proceso principal.</td></tr>
+  <tr><td><code>docker logs</code></td><td>Muestra la salida estándar (<code>stdout</code>/<code>stderr</code>) generada por el proceso del contenedor.</td></tr>
+  <tr><td><code>docker inspect</code></td><td>Devuelve en formato JSON (o plantilla Go) la configuración, red y estado interno del contenedor.</td></tr>
+  <tr><td><code>docker stop</code> / <code>rm</code></td><td>Envía señal de parada controlada al proceso principal y elimina la instancia del contenedor.</td></tr>
+</table>
+
+<h2 id="punto-3">Punto 3 · Publicación en Docker Hub</h2>
+<h3>Qué hicimos</h3>
+<p>Iniciamos sesión en Docker Hub con la cuenta <code>clm3010</code>, etiquetamos la imagen local como <code>clm3010/so-g05-ubuntu:1.0</code> y la publicamos en el registro remoto. Posteriormente borramos las copias locales y descargamos la imagen directamente desde la nube para verificar su disponibilidad pública.</p>
+<h3>Comandos usados</h3>
+<pre>docker login -u clm3010
+docker tag img-g05:1.0 clm3010/so-g05-ubuntu:1.0
+docker push clm3010/so-g05-ubuntu:1.0 &amp;&amp; date
+
+docker rmi img-g05:1.0 clm3010/so-g05-ubuntu:1.0
+docker images
+docker pull clm3010/so-g05-ubuntu:1.0
+docker images &amp;&amp; date</pre>
+<p>Repositorio público en Docker Hub: <a href="https://hub.docker.com/r/clm3010/so-g05-ubuntu">https://hub.docker.com/r/clm3010/so-g05-ubuntu</a></p>
+<h3>Capturas</h3>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e3-dockerhub-push.png" alt="Subida de imagen a Docker Hub con docker push" loading="lazy">
+  <figcaption>g05-consola: publicación de capas en Docker Hub mediante <code>docker push clm3010/so-g05-ubuntu:1.0</code>.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e3-dockerhub-pull.png" alt="Eliminación local y descarga desde Docker Hub con docker pull" loading="lazy">
+  <figcaption>g05-consola: verificación de descarga limpia desde Docker Hub tras eliminar la imagen local.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e3-dockerhub-readme.png" alt="Repositorio público clm3010/so-g05-ubuntu en Docker Hub" loading="lazy">
+  <figcaption>Docker Hub: repositorio público <code>clm3010/so-g05-ubuntu</code> con etiqueta <code>1.0</code> y documentación del grupo.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>Al publicar la imagen en un registro remoto como Docker Hub, cualquier nodo o clúster puede descargar exactamente el mismo entorno reproducible (<code>clm3010/so-g05-ubuntu:1.0</code>) mediante su resumen criptográfico (<code>sha256</code>).</p>
+
+<h2 id="punto-4">Punto 4 · Kubernetes con Minikube</h2>
+<h3>Qué hicimos</h3>
+<p>Instalamos Minikube en <code>g05-consola</code> e iniciamos un clúster local de Kubernetes usando Docker como controlador con el usuario normal <code>carlos</code> (sin privilegios de <code>root</code>). Desplegamos el manifiesto <a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05/blob/main/k8s/deployment-g05.yaml"><code>deployment-g05.yaml</code></a> con 2 réplicas, verificamos el interior de uno de los Pods mediante <code>kubectl exec</code>, escalamos el despliegue a 4 réplicas y eliminamos un Pod para observar su autorecuperación.</p>
+<h3>Comandos usados</h3>
+<pre># Instalación y arranque del clúster local
+curl -LO https://github.com/kubernetes/minikube/releases/latest/download/minikube-linux-amd64
+sudo install minikube-linux-amd64 /usr/local/bin/minikube &amp;&amp; rm minikube-linux-amd64
+minikube start --driver=docker
+minikube kubectl -- get nodes &amp;&amp; date
+
+# Despliegue con 2 réplicas
+minikube kubectl -- apply -f deployment-g05.yaml
+minikube kubectl -- get pods -o wide &amp;&amp; date
+
+# Inspección interna dentro de un Pod
+POD_G05=$(minikube kubectl -- get pods -l app=app-g05 -o jsonpath='{.items[0].metadata.name}')
+minikube kubectl -- exec "$POD_G05" -- bash -c "whoami &amp;&amp; id &amp;&amp; git --version &amp;&amp; curl --version | head -n 1"
+
+# Escalado a 4 réplicas y prueba de autorecuperación
+minikube kubectl -- scale deployment despliegue-g05 --replicas=4
+minikube kubectl -- get pods
+POD_BORRAR=$(minikube kubectl -- get pods -l app=app-g05 -o jsonpath='{.items[0].metadata.name}')
+minikube kubectl -- delete pod "$POD_BORRAR"
+minikube kubectl -- get pods &amp;&amp; date</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e4-minikube-nodes.png" alt="Nodo minikube en estado Ready" loading="lazy">
+  <figcaption>g05-consola: nodo <code>minikube</code> en estado <code>Ready</code> con rol <code>control-plane</code>.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e4-k8s-pods-2replicas.png" alt="Despliegue de 2 réplicas en estado Running" loading="lazy">
+  <figcaption>g05-consola: dos Pods del despliegue <code>despliegue-g05</code> en estado <code>Running</code> con IPs independientes.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e4-k8s-exec.png" alt="Ejecución interna dentro del Pod con kubectl exec" loading="lazy">
+  <figcaption>g05-consola: validación dentro del Pod confirmando el usuario <code>alumno_g05</code> y las herramientas instaladas.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/e4-k8s-escalado-recreacion.png" alt="Escalado a 4 réplicas y recreación automática de Pod eliminado" loading="lazy">
+  <figcaption>g05-consola: escalado horizontal a 4 réplicas y creación automática de un nuevo Pod tras eliminar uno existente.</figcaption>
+</figure>
+<h3>Explicación</h3>
+<p>El controlador <em>ReplicaSet</em> asociado al <code>Deployment</code> supervisa continuamente el estado actual del clúster frente al estado deseado (<code>replicas: 4</code>). Al borrar manualmente uno de los Pods, Kubernetes detecta que solo quedan 3 instancias activas y programa de inmediato un cuarto Pod nuevo para mantener la disponibilidad del servicio.</p>
+
+<h2 id="codigo">Código del sprint</h2>
+<p>Código del Sprint 3: <strong>ND05-TXUJ</strong></p>
+<h3>Comandos usados</h3>
+<pre># En g05-grafica y en g05-consola
+echo "ND05-TXUJ" &gt; ~/codigo_sprint3.txt &amp;&amp; cat ~/codigo_sprint3.txt &amp;&amp; date</pre>
+<h3>Capturas</h3>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/codigo-grafica-s3.png" alt="codigo_sprint3.txt en g05-grafica" loading="lazy">
+  <figcaption>g05-grafica: archivo <code>codigo_sprint3.txt</code> con el código <code>ND05-TXUJ</code> y la fecha.</figcaption>
+</figure>
+<figure>
+  <img src="https://valentinarendonplaza-cpu.github.io/proyecto-so-g05/img/sprint-3/codigo-consola-s3.png" alt="codigo_sprint3.txt en g05-consola" loading="lazy">
+  <figcaption>g05-consola: archivo <code>codigo_sprint3.txt</code> con el código <code>ND05-TXUJ</code> y la fecha.</figcaption>
+</figure>
+
+<h2 id="video">Video del Sprint 3</h2>
+<p>Video de máximo 5 minutos, grabado en pantalla continua y sin cortes.</p>
+<!-- MATÍAS: REEMPLAZA PEGAR_AQUI_LINK_DEL_VIDEO CON EL ENLACE DE YOUTUBE -->
+<p><a href="PEGAR_AQUI_LINK_DEL_VIDEO">Ver el video del Sprint 3 en YouTube</a></p>
+
+<h2 id="ia">Uso de inteligencia artificial</h2>
+<p>Usamos Gemini (Google) como apoyo para revisar la sintaxis del manifiesto YAML de Kubernetes, estructurar las secciones HTML de esta página y validar los comandos de Docker y Minikube. La configuración de las máquinas virtuales, el Dockerfile, la publicación en Docker Hub, el clúster en Minikube, las capturas y el video fueron realizados directamente por los integrantes del grupo.</p>
+
+<hr>
+<p><a href="https://github.com/valentinarendonplaza-cpu/proyecto-so-g05">Repositorio del proyecto en GitHub</a></p>
+
+</body>
+</html>
